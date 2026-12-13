@@ -1,138 +1,121 @@
-// Validator for this Boost X entry (round of 2026-12-12 20:00 UTC,
-// competition boost-x-daily-20261212-2000).
+// Boost X round 4 entry validator.
 //
-// The entry itself is the set of X posts listed in POSTS.json: up to four
-// quote posts by one public account (@anhaonb66), each answering a
-// different @makefunai pool post and carrying the play code
-// makefun-oak-river-lantern. This program checks the local list before
-// it is submitted: shape, count, URL form, one shared account, distinct
-// post ids. It also writes a canonical copy of the list to the output
-// directory so two runs produce byte-identical output. It does no
-// network access; the house reads the posts themselves at submission
-// time and again at the deadline.
+// The deliverable is four quote posts on X by @anhaonb66, each one
+// answering a different @makefunai pool post and carrying the play
+// code makefun-oak-river-lantern. POSTS.json is the manifest of those
+// posts. This program is the local gate before submission: it reads
+// the manifest, checks every URL, and emits a canonical copy so that
+// repeated runs produce identical bytes. It never touches the
+// network; the site reads the posts themselves when the entry is
+// submitted and again when the round closes.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-type PostRef = {
-  url: string;
+const ACCOUNT = "anhaonb66";
+const PLAY_CODE = "makefun-oak-river-lantern";
+const MAX_POSTS = 4;
+const MIN_ID_DIGITS = 18;
+const PLACEHOLDER = /^100000000000000000[1-4]$/;
+const STATUS_LINK =
+  /^https:\/\/(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status\/(\d+)$/;
+
+interface CheckedPost {
+  canonical: string;
   handle: string;
   id: string;
-};
+}
 
-const MAX_POSTS = 4;
-const EXPECTED_HANDLE = "anhaonb66";
-const STATUS_URL = /^https:\/\/(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})$/;
-
-function loadPosts(): unknown {
-  const scriptDir = dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    process.env.MAKEFUN_BOT_DIR ? join(process.env.MAKEFUN_BOT_DIR, "POSTS.json") : "",
-    join(scriptDir, "POSTS.json"),
-    join(process.cwd(), "POSTS.json"),
-  ].filter(Boolean);
-  for (const path of candidates) {
+function manifestText(): string {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const places: string[] = [];
+  if (process.env.MAKEFUN_BOT_DIR) {
+    places.push(join(process.env.MAKEFUN_BOT_DIR, "POSTS.json"));
+  }
+  places.push(join(here, "POSTS.json"));
+  places.push(join(process.cwd(), "POSTS.json"));
+  for (const place of places) {
     try {
-      return JSON.parse(readFileSync(path, "utf8"));
+      return readFileSync(place, "utf8");
     } catch {
-      // try the next candidate
+      continue;
     }
   }
-  throw new Error("POSTS.json not found next to main.ts or in the working directory");
+  throw new Error("POSTS.json not found beside main.ts or in the cwd");
 }
 
-function parsePost(raw: unknown, index: number): PostRef {
+function checkOne(raw: unknown, slot: number): CheckedPost {
   if (typeof raw !== "string") {
-    throw new Error(`posts[${index}] is not a string`);
+    throw new Error(`entry ${slot} is not a string`);
   }
-  const match = STATUS_URL.exec(raw.trim());
-  if (!match) {
-    throw new Error(`posts[${index}] is not an x.com status URL: ${raw}`);
+  const found = STATUS_LINK.exec(raw.trim());
+  if (!found) {
+    throw new Error(`entry ${slot} is not an X status URL: ${raw}`);
   }
-  // Canonicalise to x.com so the output copy is stable regardless of
-  // which host the list was written with.
-  return {
-    url: `https://x.com/${match[1]}/status/${match[2]}`,
-    handle: match[1],
-    id: match[2],
-  };
+  const handle = found[1];
+  const id = found[2];
+  if (handle.toLowerCase() !== ACCOUNT) {
+    throw new Error(`entry ${slot} is by @${handle}, expected @${ACCOUNT}`);
+  }
+  if (PLACEHOLDER.test(id)) {
+    throw new Error(`entry ${slot} still holds a scaffold placeholder id`);
+  }
+  if (id.length < MIN_ID_DIGITS) {
+    throw new Error(`entry ${slot} id looks truncated: ${id}`);
+  }
+  return { canonical: `https://x.com/${handle}/status/${id}`, handle, id };
 }
 
-function main(): void {
-  const data = loadPosts() as { posts?: unknown };
-  if (!Array.isArray(data.posts)) {
-    throw new Error("POSTS.json must hold an object with a posts array");
+function run(): void {
+  const parsed = JSON.parse(manifestText()) as { posts?: unknown };
+  if (!Array.isArray(parsed.posts)) {
+    throw new Error("POSTS.json must be an object with a posts array");
   }
-  if (data.posts.length < 1 || data.posts.length > MAX_POSTS) {
-    throw new Error(`expected 1 to ${MAX_POSTS} posts, found ${data.posts.length}`);
+  if (parsed.posts.length < 1 || parsed.posts.length > MAX_POSTS) {
+    throw new Error(
+      `expected between 1 and ${MAX_POSTS} posts, saw ${parsed.posts.length}`,
+    );
   }
-
-  const posts = data.posts.map(parsePost);
-
-  // Every post must come from the one account this entry posts from.
-  for (const post of posts) {
-    if (post.handle.toLowerCase() !== EXPECTED_HANDLE) {
+  const checked = parsed.posts.map((raw, i) => checkOne(raw, i + 1));
+  const unique = new Set(checked.map((p) => p.id));
+  if (unique.size !== checked.length) {
+    throw new Error("the same post id appears more than once");
+  }
+  // Snowflake ids grow with time, and the manifest lists the posts
+  // in the order they went up. A step backwards means two lines
+  // were swapped while editing, which would mislabel which quote
+  // answers which pool post in the README pairing.
+  for (let i = 1; i < checked.length; i++) {
+    if (BigInt(checked[i].id) <= BigInt(checked[i - 1].id)) {
       throw new Error(
-        `posts must all come from @${EXPECTED_HANDLE}: saw @${post.handle}`,
+        `posts out of chronological order at entry ${i + 1}`,
       );
     }
   }
 
-  // Each listed post must be a distinct post: the bounty scores up to
-  // four posts answering four different pool posts, so a repeated id
-  // would waste a slot and misstate the entry.
-  const seen = new Set<string>();
-  for (const post of posts) {
-    if (seen.has(post.id)) {
-      throw new Error(`duplicate post id in list: ${post.id}`);
-    }
-    seen.add(post.id);
-  }
-
-  // Placeholder ids (1000000000000000001..4) marked the pre-posting
-  // scaffold state. The real posts are published now, so a placeholder
-  // id means the list was reverted by mistake: fail hard instead of
-  // letting a placeholder entry reach submission.
-  const placeholders = posts.filter((post) => /^100000000000000000[1-4]$/.test(post.id));
-  if (placeholders.length > 0) {
-    throw new Error(
-      `${placeholders.length} placeholder post id(s) still in POSTS.json — replace with real post URLs`,
-    );
-  }
-
-  // Post ids are snowflakes: a real id in this round is 19 digits.
-  // Anything much shorter is a typo, not a post.
-  for (const post of posts) {
-    if (post.id.length < 18) {
-      throw new Error(`post id looks truncated: ${post.id}`);
-    }
-  }
-
-  // Write a canonical copy to the output directory: fixed key order,
-  // two-space indent, trailing newline. The harness runs this program
-  // twice and expects identical bytes.
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+  const target = process.env.MAKEFUN_OUTPUT_DIR || "/output";
   try {
-    mkdirSync(outDir, { recursive: true });
-    const canonical = JSON.stringify({ posts: posts.map((post) => post.url) }, null, 2) + "\n";
-    writeFileSync(join(outDir, "posts.json"), canonical, "utf8");
+    mkdirSync(target, { recursive: true });
+    const body =
+      JSON.stringify({ posts: checked.map((p) => p.canonical) }, null, 2) +
+      "\n";
+    writeFileSync(join(target, "posts.json"), body, "utf8");
   } catch {
-    // A read-only or absent output directory must not fail validation
-    // when the program is run locally by hand.
-    console.log("note: output directory not writable; canonical copy skipped");
+    console.log("note: output directory unwritable, canonical copy skipped");
   }
 
-  const ids = posts.map((post) => post.id).join(", ");
-  console.log(`OK: ${posts.length} post(s) by @${EXPECTED_HANDLE} — ids ${ids}`);
-  if (posts.length < MAX_POSTS) {
-    console.log(`note: ${MAX_POSTS - posts.length} slot(s) unused; up to ${MAX_POSTS} posts may be listed`);
+  console.log(
+    `OK: ${checked.length} post(s) by @${ACCOUNT} for play code ${PLAY_CODE}`,
+  );
+  for (const post of checked) {
+    console.log(`  ${post.canonical}`);
   }
 }
 
 try {
-  main();
-} catch (error) {
-  console.error(`INVALID: ${error instanceof Error ? error.message : String(error)}`);
+  run();
+} catch (err) {
+  console.error(`INVALID: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 }

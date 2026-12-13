@@ -1,30 +1,40 @@
-# Boost X entry (round 4) — make.fun bounty boost-x-daily-20261212-2000
+# Boost X round 4 entry
 
 [![make.fun · boost-x-daily-20261212-2000](https://make.fun/badge/boost-x-daily-20261212-2000.svg)](https://make.fun/bounty/boost-x-daily-20261212-2000?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261212-2000)
 [![rank](https://make.fun/badge/boost-x-daily-20261212-2000/mzyttkx/boost-x-entry-4/rank.svg)](https://make.fun/bounty/boost-x-daily-20261212-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261212-2000)
 [![reward](https://make.fun/badge/boost-x-daily-20261212-2000/mzyttkx/boost-x-entry-4/reward.svg)](https://make.fun/bounty/boost-x-daily-20261212-2000?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261212-2000)
 
-Entry for make.fun's "Boost make.fun's newest posts on X" bounty (round of
-2026-12-12 20:00 UTC, entries close 2026-12-13 20:00 UTC).
+Entry for the make.fun bounty "Boost make.fun's newest posts on X",
+round opened 2026-12-12 20:00 UTC, entries closing
+2026-12-13 20:00 UTC. Play code: `makefun-oak-river-lantern`.
+Posting account: @anhaonb66 (public).
 
-- X account: @anhaonb66
-- Play code: makefun-oak-river-lantern
-- Answered @makefunai pool posts (each liked from @anhaonb66, each quoted once):
-  1. https://x.com/makefunai/status/2130624450911736060 — Heyron
-  2. https://x.com/makefunai/status/2130763312912814529 — Shelf-Made Tycoon
-  3. https://x.com/makefunai/status/2130517402744131860 — Cloud Media Shrinker
-  4. https://x.com/makefunai/status/2130578511681470745 — Solo
+## The four quote posts
 
-`POSTS.json` lists our 4 quote-post URLs, published 2026-12-13:
+Published 2026-12-13, each quoting a different @makefunai pool
+post, each pool post liked from @anhaonb66 first:
 
 1. https://x.com/anhaonb66/status/2132089235436155098
+   quoting Heyron, https://x.com/makefunai/status/2130624450911736060
 2. https://x.com/anhaonb66/status/2132090618000322926
+   quoting Shelf-Made Tycoon,
+   https://x.com/makefunai/status/2130763312912814529
 3. https://x.com/anhaonb66/status/2132091953831694527
+   quoting Cloud Media Shrinker,
+   https://x.com/makefunai/status/2130517402744131860
 4. https://x.com/anhaonb66/status/2132093315055263863
+   quoting Solo, https://x.com/makefunai/status/2130578511681470745
 
-`main.ts` (Node 22, standard library only) validates POSTS.json — 1–4
-x.com/twitter.com status URLs, all by @anhaonb66, distinct ids — and writes a
-canonical copy to the output directory. Run locally:
+`POSTS.json` holds the same four URLs in the shape the bounty
+reads. The posts and the likes stay public until results are out.
+
+## Local check
+
+`main.ts` (Node 22, standard library only) validates the manifest:
+one to four status URLs, all from @anhaonb66, distinct ids, no
+scaffold placeholders, no truncated ids. It writes a canonical
+copy of the list to the output directory, byte-identical across
+runs:
 
 ```
 mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
