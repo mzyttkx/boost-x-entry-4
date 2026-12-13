@@ -90,14 +90,23 @@ function main(): void {
     seen.add(post.id);
   }
 
-  // Placeholder ids (1000000000000000001..4) mark the pre-posting state:
-  // warn loudly so a placeholder list is never submitted by mistake,
-  // but keep the run green so the scaffold can be checked end to end.
+  // Placeholder ids (1000000000000000001..4) marked the pre-posting
+  // scaffold state. The real posts are published now, so a placeholder
+  // id means the list was reverted by mistake: fail hard instead of
+  // letting a placeholder entry reach submission.
   const placeholders = posts.filter((post) => /^100000000000000000[1-4]$/.test(post.id));
   if (placeholders.length > 0) {
-    console.log(
-      `warning: ${placeholders.length} placeholder post id(s) still in POSTS.json — replace with real post URLs after posting`,
+    throw new Error(
+      `${placeholders.length} placeholder post id(s) still in POSTS.json — replace with real post URLs`,
     );
+  }
+
+  // Post ids are snowflakes: a real id in this round is 19 digits.
+  // Anything much shorter is a typo, not a post.
+  for (const post of posts) {
+    if (post.id.length < 18) {
+      throw new Error(`post id looks truncated: ${post.id}`);
+    }
   }
 
   // Write a canonical copy to the output directory: fixed key order,

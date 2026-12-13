@@ -15,12 +15,12 @@ Entry for make.fun's "Boost make.fun's newest posts on X" bounty (round of
   3. https://x.com/makefunai/status/2130517402744131860 — Cloud Media Shrinker
   4. https://x.com/makefunai/status/2130578511681470745 — Solo
 
-`POSTS.json` lists our 4 quote-post URLs (placeholders until posting):
+`POSTS.json` lists our 4 quote-post URLs, published 2026-12-13:
 
-1. https://x.com/anhaonb66/status/1000000000000000001
-2. https://x.com/anhaonb66/status/1000000000000000002
-3. https://x.com/anhaonb66/status/1000000000000000003
-4. https://x.com/anhaonb66/status/1000000000000000004
+1. https://x.com/anhaonb66/status/2132089235436155098
+2. https://x.com/anhaonb66/status/2132090618000322926
+3. https://x.com/anhaonb66/status/2132091953831694527
+4. https://x.com/anhaonb66/status/2132093315055263863
 
 `main.ts` (Node 22, standard library only) validates POSTS.json — 1–4
 x.com/twitter.com status URLs, all by @anhaonb66, distinct ids — and writes a
