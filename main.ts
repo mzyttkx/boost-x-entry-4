@@ -2,7 +2,7 @@
 //
 // The deliverable is four quote posts on X by @anhaonb66, each one
 // answering a different @makefunai pool post and carrying the play
-// code makefun-oak-river-lantern. POSTS.json is the manifest of those
+// code makefun-warbler-apple-delta. POSTS.json is the manifest of those
 // posts. This program is the local gate before submission: it reads
 // the manifest, checks every URL, and emits a canonical copy so that
 // repeated runs produce identical bytes. It never touches the
@@ -14,10 +14,20 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ACCOUNT = "anhaonb66";
-const PLAY_CODE = "makefun-oak-river-lantern";
+const PLAY_CODE = "makefun-warbler-apple-delta";
 const MAX_POSTS = 4;
 const MIN_ID_DIGITS = 18;
 const PLACEHOLDER = /^100000000000000000[1-4]$/;
+// The first attempt at this round carried a play code that was not
+// this account's, so those four posts were superseded by a repost
+// with the correct code. Their ids must never re-enter the
+// manifest: the site rejects the whole entry if they do.
+const SUPERSEDED = new Set([
+  "2132089235436155098",
+  "2132090618000322926",
+  "2132091953831694527",
+  "2132093315055263863",
+]);
 const STATUS_LINK =
   /^https:\/\/(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status\/(\d+)$/;
 
@@ -57,6 +67,9 @@ function checkOne(raw: unknown, slot: number): CheckedPost {
   const id = found[2];
   if (handle.toLowerCase() !== ACCOUNT) {
     throw new Error(`entry ${slot} is by @${handle}, expected @${ACCOUNT}`);
+  }
+  if (SUPERSEDED.has(id)) {
+    throw new Error(`entry ${slot} is a superseded wrong-code post: ${id}`);
   }
   if (PLACEHOLDER.test(id)) {
     throw new Error(`entry ${slot} still holds a scaffold placeholder id`);

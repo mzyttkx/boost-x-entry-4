@@ -6,7 +6,7 @@
 
 Entry for the make.fun bounty "Boost make.fun's newest posts on X",
 round opened 2026-12-12 20:00 UTC, entries closing
-2026-12-13 20:00 UTC. Play code: `makefun-oak-river-lantern`.
+2026-12-13 20:00 UTC. Play code: `makefun-warbler-apple-delta`.
 Posting account: @anhaonb66 (public).
 
 ## The four quote posts
@@ -14,15 +14,15 @@ Posting account: @anhaonb66 (public).
 Published 2026-12-13, each quoting a different @makefunai pool
 post, each pool post liked from @anhaonb66 first:
 
-1. https://x.com/anhaonb66/status/2132089235436155098
+1. https://x.com/anhaonb66/status/2132095680126845415
    quoting Heyron, https://x.com/makefunai/status/2130624450911736060
-2. https://x.com/anhaonb66/status/2132090618000322926
+2. https://x.com/anhaonb66/status/2132097046962417955
    quoting Shelf-Made Tycoon,
    https://x.com/makefunai/status/2130763312912814529
-3. https://x.com/anhaonb66/status/2132091953831694527
+3. https://x.com/anhaonb66/status/2132098386925080868
    quoting Cloud Media Shrinker,
    https://x.com/makefunai/status/2130517402744131860
-4. https://x.com/anhaonb66/status/2132093315055263863
+4. https://x.com/anhaonb66/status/2132099704112787683
    quoting Solo, https://x.com/makefunai/status/2130578511681470745
 
 `POSTS.json` holds the same four URLs in the shape the bounty
